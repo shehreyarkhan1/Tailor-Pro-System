@@ -4,13 +4,19 @@
 
 @section('content')
 <div class="pt-2 space-y-5">
-    <form method="GET" class="flex gap-3">
+    <form method="GET" class="flex flex-col sm:flex-row gap-3">
+        <input type="text" name="search" value="{{ request('search') }}"
+            placeholder="Invoice #, order #, customer name ya phone..."
+            class="flex-1 px-3.5 py-2.5 rounded-lg border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
         <select name="status" onchange="this.form.submit()" class="px-3 py-2.5 rounded-lg border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
             <option value="">Sab Status</option>
             @foreach(['unpaid' => 'Unpaid', 'partial' => 'Partial', 'paid' => 'Paid'] as $val => $label)
                 <option value="{{ $val }}" @selected(request('status') === $val)>{{ $label }}</option>
             @endforeach
         </select>
+        <button type="submit" class="px-5 py-2.5 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-medium hover:bg-[var(--color-thread-teal-dark)]">
+            Search
+        </button>
     </form>
 
     <div class="bg-white rounded-xl shadow-sm ring-1 ring-black/5 overflow-hidden">

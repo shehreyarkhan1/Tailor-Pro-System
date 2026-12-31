@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title', 'Dashboard') — {{ env('APP_NAME', 'Darzi Pro') }}</title>
+    <title>@yield('title', 'Dashboard') — {{ $shopSettings['name'] }}</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -162,12 +162,18 @@
             <div class="relative px-6 py-6 border-b border-white/10">
                 <div class="absolute left-0 top-0 bottom-0 w-1.5 tape-ticks"></div>
                 <div class="flex items-center gap-3">
-                    <div
-                        class="w-10 h-10 rounded-lg bg-[var(--color-thread-gold)] flex items-center justify-center font-display text-xl font-bold text-[var(--color-thread-teal-dark)]">
-                        D</div>
-                    <div>
-                        <p class="font-display text-lg font-semibold leading-tight">Darzi Pro</p>
-                        <p class="text-[11px] uppercase tracking-widest text-white/50">KPK Tailor Suite</p>
+                    @if ($shopSettings['logo_url'])
+                        <div class="w-10 h-10 rounded-lg bg-white/95 p-1 flex items-center justify-center overflow-hidden shrink-0">
+                            <img src="{{ $shopSettings['logo_url'] }}" alt="{{ $shopSettings['name'] }}" class="w-full h-full object-contain">
+                        </div>
+                    @else
+                        <div
+                            class="w-10 h-10 rounded-lg bg-[var(--color-thread-gold)] flex items-center justify-center font-display text-xl font-bold text-[var(--color-thread-teal-dark)] shrink-0">
+                            {{ strtoupper(substr($shopSettings['name'], 0, 1)) }}</div>
+                    @endif
+                    <div class="min-w-0">
+                        <p class="font-display text-lg font-semibold leading-tight truncate">{{ $shopSettings['name'] }}</p>
+                        <p class="text-[11px] uppercase tracking-widest text-white/50 truncate">{{ $shopSettings['tagline'] }}</p>
                     </div>
                 </div>
             </div>
@@ -200,28 +206,48 @@
                                 'M12 8c-1.657 0-3 .672-3 1.5S10.343 11 12 11s3 .672 3 1.5-1.343 1.5-3 1.5m0-6c1.11 0 2.08.402 2.599 1M12 6v1.5m0 9V18',
                         ],
                         [
+                            'route' => 'reports.index',
+                            'label' => 'Reports',
+                            'roles' => ['admin', 'manager'],
+                            'icon' =>
+                                'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+                        ],
+                        [
                             'route' => 'staff.index',
                             'label' => 'Staff / Karigar',
+                            'roles' => ['admin', 'manager'],
                             'icon' => 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
                         ],
                         [
                             'route' => 'style-categories.index',
                             'label' => 'Style Options',
+                            'roles' => ['admin', 'manager'],
                             'icon' =>
                                 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h10a2 2 0 002-2v-2a2 2 0 00-2-2H9M7 21V9a2 2 0 012-2h2',
                         ],
                         [
                             'route' => 'users.index',
                             'label' => 'Users',
+                            'roles' => ['admin'],
                             'icon' =>
-                                'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h10a2 2 0 002-2v-2a2 2 0 00-2-2H9M7 21V9a2 2 0 012-2h2',
+                                'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z',
+                        ],
+                        [
+                            'route' => 'settings.edit',
+                            'label' => 'Settings',
+                            'roles' => ['admin'],
+                            'icon' =>
+                                'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z',
                         ],
                     ];
                 @endphp
 
                 @foreach ($nav as $item)
-                    @php $active = request()->routeIs($item['route']) || request()->routeIs(str($item['route'])->before('.').'.*'); @endphp
-                    @if (Route::has($item['route']))
+                    @php
+                        $canAccess = ! isset($item['roles']) || (auth()->check() && auth()->user()->hasRole(...$item['roles']));
+                        $active = request()->routeIs($item['route']) || request()->routeIs(str($item['route'])->before('.').'.*');
+                    @endphp
+                    @if ($canAccess && Route::has($item['route']))
                         <a href="{{ route($item['route']) }}" @click="mobileOpen = false"
                             class="group relative flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors
                               {{ $active ? 'bg-white/10 text-white' : 'text-white/60 hover:text-white hover:bg-white/5' }}">

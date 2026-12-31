@@ -8,10 +8,19 @@
             <div class="flex justify-between items-start pb-6 border-b border-black/10">
                 <div>
                     <div class="flex items-center gap-2 mb-1">
-                        <div class="w-8 h-8 rounded-lg bg-[var(--color-thread-gold)] flex items-center justify-center font-display text-sm font-bold text-white">D</div>
-                        <span class="font-display text-lg font-semibold">{{ env('SHOP_NAME', 'Darzi Pro') }}</span>
+                        @if ($shopSettings['logo_url'])
+                            <div class="w-9 h-9 rounded-lg bg-[var(--color-cloth)] p-1 flex items-center justify-center overflow-hidden">
+                                <img src="{{ $shopSettings['logo_url'] }}" alt="{{ $shopSettings['name'] }}" class="w-full h-full object-contain">
+                            </div>
+                        @else
+                            <div class="w-8 h-8 rounded-lg bg-[var(--color-thread-gold)] flex items-center justify-center font-display text-sm font-bold text-white">{{ strtoupper(substr($shopSettings['name'], 0, 1)) }}</div>
+                        @endif
+                        <span class="font-display text-lg font-semibold">{{ $shopSettings['name'] }}</span>
                     </div>
-                    <p class="text-xs text-black/40">{{ env('SHOP_CITY', 'Peshawar, KPK') }} · {{ env('SHOP_PHONE', '') }}</p>
+                    <p class="text-xs text-black/40">{{ $shopSettings['city'] }}@if($shopSettings['phone']) · {{ $shopSettings['phone'] }}@endif</p>
+                    @if ($shopSettings['address'])
+                        <p class="text-[11px] text-black/35 mt-0.5">{{ $shopSettings['address'] }}</p>
+                    @endif
                 </div>
                 <div class="text-right">
                     <p class="font-display text-2xl font-semibold text-[var(--color-thread-teal)]">INVOICE</p>
@@ -63,11 +72,11 @@
                 </div>
             </div>
 
-            <p class="text-center text-xs text-black/30 mt-10 pt-6 border-t border-black/5">Shukriya! Darzi Pro apki khidmat mein hazir hai.</p>
+            <p class="text-center text-xs text-black/30 mt-10 pt-6 border-t border-black/5">{{ $shopSettings['invoice_footer'] }}</p>
         </div>
     </div>
 
-    <div class="space-y-5">
+    <div class="space-y-5 no-print">
         <div class="bg-white rounded-xl p-5 shadow-sm ring-1 ring-black/5">
             <p class="text-xs uppercase tracking-wide text-black/40 mb-3">Status</p>
             @php
@@ -80,7 +89,7 @@
             <span class="inline-flex px-3 py-1.5 rounded-full text-sm font-medium ring-1 {{ $badge }}">{{ ucfirst($invoice->status) }}</span>
         </div>
 
-        @if($invoice->balanceDue() > 0)
+        @if($invoice->balanceDue() > 0 && auth()->user()?->hasRole('admin', 'manager'))
             <div class="bg-white rounded-xl p-5 shadow-sm ring-1 ring-black/5">
                 <p class="text-xs uppercase tracking-wide text-black/40 mb-3">Record Payment</p>
                 <form method="POST" action="{{ route('invoices.payment', $invoice) }}" class="flex gap-2">
@@ -96,6 +105,24 @@
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a1 1 0 001-1v-4a1 1 0 00-1-1H9a1 1 0 00-1 1v4a1 1 0 001 1zm8-12V5a1 1 0 00-1-1H8a1 1 0 00-1 1v4h10z"/></svg>
             Print Invoice
         </button>
+
+        @if (Route::has('invoices.receipt'))
+            <a href="{{ route('invoices.receipt', $invoice) }}"
+                class="w-full px-4 py-2.5 rounded-lg border border-black/10 text-sm font-medium hover:bg-black/5 flex items-center justify-center gap-2">
+                Thermal Receipt (80mm)
+            </a>
+        @endif
+
+        @php
+            $invoiceMsg = "Assalam-o-Alaikum {$invoice->order->customer->name}, aapka invoice {$invoice->invoice_number} (Order: {$invoice->order->order_number}) — Total: Rs. " . number_format($invoice->amount) . ", Paid: Rs. " . number_format($invoice->paid_amount) . ", Balance Due: Rs. " . number_format($invoice->balanceDue()) . ".";
+            $waInvoiceUrl = $invoice->order->customer->whatsappUrl($invoiceMsg);
+        @endphp
+        @if ($waInvoiceUrl)
+            <a href="{{ $waInvoiceUrl }}" target="_blank" rel="noopener noreferrer"
+                class="w-full px-4 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 flex items-center justify-center gap-2 transition-colors">
+                Send on WhatsApp
+            </a>
+        @endif
     </div>
 </div>
 

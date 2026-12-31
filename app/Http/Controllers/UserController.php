@@ -25,7 +25,7 @@ class UserController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:20',
+            'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|in:admin,staff,manager',
@@ -44,24 +44,27 @@ class UserController extends Controller
     public function update(Request $request, User $user)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:20',
-            'email' => 'required|email|max:255', rule::unique('users')->ignore($user->id),
-            'password' => 'required|string|min:8|confirmed',
+            'name' => 'required|string|max:255',
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'password' => 'nullable|string|min:8|confirmed',
             'role' => 'required|in:admin,staff,manager',
         ]);
         if (! empty($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
-
         } else {
             unset($validated['password']);
         }
         $user->update($validated);
 
-        return redirect()->route('users.index', compact('user'))->with('success', 'User Account Update Successfully');
+        return redirect()->route('users.index')->with('success', 'User Account Update Successfully');
     }
 
     public function destroy(User $user)
     {
+        if (auth()->id() === $user->id) {
+            return back()->withErrors(['user' => 'Aap apna khud ka account delete nahi kar sakte.']);
+        }
+
         $user->delete();
 
         return back()->with('success', 'User Account Deleted');

@@ -14,9 +14,9 @@ class StyleOptionController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:100|alpha_dash|unique:style_options,code,NULL,id,style_category_id,' . $styleCategory->id,
-            'swatch_color' => 'nullable|string|max:7',
-            'icon' => 'nullable|file|mimes:svg,png,jpg,jpeg,webp|max:512', // 512 KB limit
-            'description' => 'nullable|string',
+            'swatch_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'icon' => 'nullable|file|mimes:svg,png,jpg,jpeg,webp|max:512',
+            'description' => 'nullable|string|max:500',
             'extra_price' => 'nullable|numeric|min:0',
             'sort_order' => 'nullable|integer|min:0',
         ]);
@@ -42,10 +42,10 @@ class StyleOptionController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'code' => 'required|string|max:100|alpha_dash|unique:style_options,code,' . $styleOption->id . ',id,style_category_id,' . $styleOption->style_category_id,
-            'swatch_color' => 'nullable|string|max:7',
+            'swatch_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'icon' => 'nullable|file|mimes:svg,png,jpg,jpeg,webp|max:512',
             'remove_icon' => 'nullable|boolean',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:500',
             'extra_price' => 'nullable|numeric|min:0',
             'sort_order' => 'nullable|integer|min:0',
             'is_active' => 'nullable|boolean',
@@ -74,6 +74,15 @@ class StyleOptionController extends Controller
         $styleOption->update($validated);
 
         return back()->with('success', 'Style option update ho gaya!');
+    }
+
+    public function toggle(StyleOption $styleOption)
+    {
+        $styleOption->update(['is_active' => ! $styleOption->is_active]);
+
+        $statusLabel = $styleOption->is_active ? 'active' : 'inactive';
+
+        return back()->with('success', "Style option {$statusLabel} kar diya gaya.");
     }
 
     public function destroy(StyleOption $styleOption)

@@ -3,14 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\StyleCategory;
-use App\Models\StyleOption;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class StyleCategoryController extends Controller
 {
     public function index()
     {
-        $categories = StyleCategory::withCount('options')->orderBy('sort_order')->get();
+        $categories = StyleCategory::withCount([
+            'options',
+            'options as active_options_count' => fn ($q) => $q->where('is_active', true),
+        ])
+            ->with(['options' => fn ($q) => $q->orderBy('sort_order')->limit(5)])
+            ->orderBy('sort_order')
+            ->get();
+
         return view('style-categories.index', compact('categories'));
     }
 
@@ -58,7 +65,13 @@ class StyleCategoryController extends Controller
 
     public function destroy(StyleCategory $styleCategory)
     {
-        $styleCategory->delete(); // options cascade delete ho jayenge (foreign key cascadeOnDelete)
+        $iconPaths = $styleCategory->options()->whereNotNull('icon_path')->pluck('icon_path');
+        foreach ($iconPaths as $path) {
+            Storage::disk('public')->delete($path);
+        }
+
+        $styleCategory->delete();
+
         return redirect()->route('style-categories.index')->with('success', 'Category delete kar di gayi.');
     }
 }

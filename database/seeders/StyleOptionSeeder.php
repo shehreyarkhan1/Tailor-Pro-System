@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\StyleOption;
 use App\Models\StyleCategory;
+use App\Models\StyleOption;
+use Illuminate\Database\Seeder;
 
 class StyleOptionSeeder extends Seeder
 {
@@ -49,7 +49,15 @@ class StyleOptionSeeder extends Seeder
             foreach ($options as $i => $option) {
                 $option['style_category_id'] = $category->id;
                 $option['sort_order'] = $i + 1;
-                StyleOption::create($option);
+                $option['is_active'] = true;
+
+                StyleOption::updateOrCreate(
+                    [
+                        'style_category_id' => $category->id,
+                        'code' => $option['code'],
+                    ],
+                    $option
+                );
             }
         }
     }

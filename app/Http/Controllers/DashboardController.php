@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Order;
-use Illuninate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller

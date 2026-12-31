@@ -106,26 +106,28 @@
             @if ($order->styleSelections->isNotEmpty())
                 <div class="bg-white rounded-xl p-6 shadow-sm ring-1 ring-black/5">
                     <h3 class="font-display text-lg font-semibold mb-4">Style Selection</h3>
-                    <div class="flex flex-wrap gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         @foreach ($order->styleSelections as $selection)
                             <div
-                                class="flex items-center gap-2.5 pl-2.5 pr-4 py-2 rounded-xl bg-[var(--color-cloth)] ring-1 ring-black/5">
-                                <span
-                                    class="relative w-7 h-7 rounded-full shrink-0 flex items-center justify-center ring-1 ring-black/5"
-                                    style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}">
-                                    @if ($selection->option->icon_path)
-                                        <img src="{{ $selection->option->iconUrl() }}" class="w-4 h-4" alt=""
-                                            onerror="this.remove()">
-                                    @endif
-                                </span>
-                                <span>
+                                class="flex items-center gap-3 p-3 rounded-xl bg-[var(--color-cloth)] ring-1 ring-black/5">
+                                @if ($selection->option->icon_path)
+                                    <span class="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center bg-white ring-1 ring-black/10 p-1.5 overflow-hidden">
+                                        <img src="{{ $selection->option->iconUrl() }}" class="w-full h-full object-contain" alt="{{ $selection->option->name }}"
+                                            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                        <span class="w-6 h-6 rounded-full hidden" style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>
+                                    </span>
+                                @else
+                                    <span class="w-10 h-10 rounded-full shrink-0 ring-1 ring-black/10"
+                                        style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>
+                                @endif
+                                <div class="flex-1 min-w-0">
                                     <span
                                         class="block text-[10px] uppercase tracking-wide text-black/40">{{ $selection->category->name }}</span>
                                     <span
-                                        class="block text-sm font-medium leading-tight">{{ $selection->option->name }}</span>
-                                </span>
+                                        class="block text-sm font-semibold leading-tight truncate">{{ $selection->option->name }}</span>
+                                </div>
                                 @if ($selection->option->extra_price > 0)
-                                    <span class="ml-1 text-xs font-mono text-[var(--color-thread-gold)]">+Rs.
+                                    <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 text-[11px] font-mono font-semibold shrink-0">+Rs.
                                         {{ number_format($selection->option->extra_price) }}</span>
                                 @endif
                             </div>
@@ -168,12 +170,24 @@
                         </div>
                     </a>
                 @endif
+                @php
+                    $orderMessage = $order->status === 'ready'
+                        ? "Assalam-o-Alaikum {$order->customer->name}, aapka order {$order->order_number} tayyar hai! Delivery/pickup ke liye tashreef le aayen. Remaining balance: Rs. " . number_format($order->remainingAmount()) . "."
+                        : "Assalam-o-Alaikum {$order->customer->name}, aapke order {$order->order_number} ka current status: " . ucfirst($order->status) . ". Delivery date: " . $order->delivery_date->format('d M Y') . ".";
+                    $waOrderUrl = $order->customer->whatsappUrl($orderMessage);
+                @endphp
+                @if ($waOrderUrl)
+                    <a href="{{ $waOrderUrl }}" target="_blank" rel="noopener noreferrer"
+                        class="mt-4 w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors">
+                        WhatsApp Update
+                    </a>
+                @endif
             </div>
 
             <!-- Assign staff -->
             <div class="bg-white rounded-xl p-5 shadow-sm ring-1 ring-black/5">
                 <p class="text-xs uppercase tracking-wide text-black/40 mb-3">Assigned Karigar</p>
-                @if (Route::has('orders.assign'))
+                @if (auth()->user()?->hasRole('admin', 'manager') && Route::has('orders.assign'))
                     <form method="POST" action="{{ route('orders.assign', $order) }}">
                         @csrf @method('PATCH')
                         <select name="assigned_staff_id" onchange="this.form.submit()"
@@ -186,6 +200,8 @@
                             @endforeach
                         </select>
                     </form>
+                @else
+                    <p class="text-sm font-medium">{{ $order->assignedStaff?->name ?? 'Unassigned' }}</p>
                 @endif
             </div>
 
@@ -210,13 +226,11 @@
                             View Invoice #{{ $order->invoice->invoice_number }}
                         </a>
                     @endif
-                @else
-                    @if (Route::has('invoices.create'))
-                        <a href="{{ route('invoices.create', $order) }}"
-                            class="mt-4 block text-center px-4 py-2 rounded-lg bg-[var(--color-thread-gold)] text-white text-sm font-semibold hover:opacity-90">
-                            Generate Invoice
-                        </a>
-                    @endif
+                @elseif (auth()->user()?->hasRole('admin', 'manager') && Route::has('invoices.create'))
+                    <a href="{{ route('invoices.create', $order) }}"
+                        class="mt-4 block text-center px-4 py-2 rounded-lg bg-[var(--color-thread-gold)] text-white text-sm font-semibold hover:opacity-90">
+                        Generate Invoice
+                    </a>
                 @endif
             </div>
 
@@ -226,15 +240,31 @@
                     <p class="text-sm text-black/60">{{ $order->notes }}</p>
                 </div>
             @endif
-            @if (Route::has('orders.destroy'))
-                <form method="POST" action="{{ route('orders.destroy', $order) }}"
-                    onsubmit="return confirm('Kya aap sure hain?');">
-                    @csrf @method('DELETE')
-                    <button type="submit"
-                        class="w-full text-center px-4 py-2 rounded-lg border border-[var(--color-terracotta)]/30 text-[var(--color-terracotta)] text-sm font-medium hover:bg-[var(--color-terracotta)]/5">
-                        Delete Order
-                    </button>
-                </form>
+
+            @if (Route::has('orders.job-card'))
+                <a href="{{ route('orders.job-card', $order) }}"
+                    class="block w-full text-center px-4 py-2 rounded-lg border border-black/10 bg-white text-sm font-medium hover:bg-black/5">
+                    Print Job Card / Naap Slip
+                </a>
+            @endif
+
+            @if (auth()->user()?->hasRole('admin', 'manager'))
+                @if (Route::has('orders.edit'))
+                    <a href="{{ route('orders.edit', $order) }}"
+                        class="block w-full text-center px-4 py-2 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-semibold hover:bg-[var(--color-thread-teal-dark)]">
+                        Edit Order
+                    </a>
+                @endif
+                @if (Route::has('orders.destroy'))
+                    <form method="POST" action="{{ route('orders.destroy', $order) }}"
+                        onsubmit="return confirm('Kya aap sure hain?');">
+                        @csrf @method('DELETE')
+                        <button type="submit"
+                            class="w-full text-center px-4 py-2 rounded-lg border border-[var(--color-terracotta)]/30 text-[var(--color-terracotta)] text-sm font-medium hover:bg-[var(--color-terracotta)]/5">
+                            Delete Order
+                        </button>
+                    </form>
+                @endif
             @endif
         </div>
     </div>

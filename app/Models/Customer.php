@@ -42,7 +42,36 @@ class Customer extends Model
     }
     public static function generateCode(): string
     {
-     $last=static::max('id') ?? 0;
-     return 'CUST-' . str_pad($last + 1, 4, '0', STR_PAD_LEFT);
+        $lastCode = static::orderByDesc('id')->value('customer_code');
+
+        if ($lastCode && preg_match('/(\d+)$/', $lastCode, $matches)) {
+            $nextNumber = (int) $matches[1] + 1;
+        } else {
+            $nextNumber = 1;
+        }
+
+        return 'CUST-'.str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function whatsappUrl(?string $message = null): ?string
+    {
+        $rawNumber = $this->whatsapp ?: $this->phone;
+        if (! $rawNumber) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $rawNumber);
+        if (! $digits) {
+            return null;
+        }
+
+        // Normalize Pakistani local numbers (e.g. 03001234567 -> 923001234567)
+        if (str_starts_with($digits, '0')) {
+            $digits = '92'.substr($digits, 1);
+        }
+
+        $url = 'https://wa.me/'.$digits;
+
+        return $message ? $url.'?text='.rawurlencode($message) : $url;
     }
 }

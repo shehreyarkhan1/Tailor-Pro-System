@@ -10,8 +10,11 @@ class CustomerController extends Controller
     public function index(Request $request)
     {
         $customers = Customer::withCount('orders')->when($request->search, function ($q) use ($request) {
-            $q->where('name', 'like', "%{$request->search}%")->
-            orWhere('phone', 'like', "%{$request->search}%")->orWhere('customer_code', 'like', "%{$request->search}%");
+            $q->where(function ($query) use ($request) {
+                $query->where('name', 'like', "%{$request->search}%")
+                    ->orWhere('phone', 'like', "%{$request->search}%")
+                    ->orWhere('customer_code', 'like', "%{$request->search}%");
+            });
         })->latest()->paginate(12)->withQueryString();
 
         return view('customers.index', compact('customers'));
@@ -27,7 +30,7 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'whatsaap' => 'nullable|string|max:20',
+            'whatsapp' => 'nullable|string|max:20',
             'address' => 'nullable|string',
             'gender' => 'required|in:male,female,kids',
             'city' => 'nullable|string|max:200',
@@ -59,7 +62,7 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'required|string|max:20',
-            'whatsaap' => 'nullable|string|max:20',
+            'whatsapp' => 'nullable|string|max:20',
             'address' => 'nullable|string',
             'gender' => 'required|in:male,female,kids',
             'city' => 'nullable|string|max:200',

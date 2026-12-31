@@ -37,7 +37,7 @@ class Staff extends Model
         {
             'master_tailor'=> 'Master Tailor (Ustad)',
             'cutter'=>'Cutter',
-            'sticher'=>'Sticher',
+            'stitcher' => 'Stitcher',
             'finisher'=>'Finisher',
             'manager'=>'Manager',
             default=>ucfirst($this->role),

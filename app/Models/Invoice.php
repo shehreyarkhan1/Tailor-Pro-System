@@ -39,8 +39,16 @@ class Invoice extends Model
     public static function generateInvoiceNumber(): string
     {
         $year = now()->format('Y');
-        $count = static::whereYear('created_at', now()->year)->count() + 1;
+        $lastInvoiceNumber = static::where('invoice_number', 'like', "INV-{$year}-%")
+            ->orderByDesc('id')
+            ->value('invoice_number');
 
-        return "INV-{$year}-".str_pad($count, 4, '0', STR_PAD_LEFT);
+        if ($lastInvoiceNumber) {
+            $nextNumber = (int) substr($lastInvoiceNumber, -4) + 1;
+        } else {
+            $nextNumber = 1;
+        }
+
+        return "INV-{$year}-".str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
     }
 }

@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
 use App\Models\StyleCategory;
+use Illuminate\Database\Seeder;
 
 class StyleCategorySeeder extends Seeder
 {
@@ -13,15 +13,18 @@ class StyleCategorySeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['name' => 'Collar (Gala)', 'code' => 'collar', 'sort_order' => 1],
-            ['name' => 'Cuff', 'code' => 'cuff', 'sort_order' => 2],
-            ['name' => 'Placket (Patti)', 'code' => 'placket', 'sort_order' => 3],
-            ['name' => 'Pocket (Jaib)', 'code' => 'pocket', 'sort_order' => 4],
-            ['name' => 'Bottom Style (Paincha)', 'code' => 'bottom_style', 'sort_order' => 5],
+            ['name' => 'Collar (Gala)', 'code' => 'collar', 'sort_order' => 1, 'is_active' => true],
+            ['name' => 'Cuff', 'code' => 'cuff', 'sort_order' => 2, 'is_active' => true],
+            ['name' => 'Placket (Patti)', 'code' => 'placket', 'sort_order' => 3, 'is_active' => true],
+            ['name' => 'Pocket (Jaib)', 'code' => 'pocket', 'sort_order' => 4, 'is_active' => true],
+            ['name' => 'Bottom Style (Paincha)', 'code' => 'bottom_style', 'sort_order' => 5, 'is_active' => true],
         ];
 
-        foreach ($categories as $c) {
-            StyleCategory::create($c);
+        foreach ($categories as $category) {
+            StyleCategory::updateOrCreate(
+                ['code' => $category['code']],
+                $category
+            );
         }
     }
 }

@@ -2,12 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-use Illuminate\Database\Seeder;
 use App\Models\Customer;
 use App\Models\Order;
-use App\Models\StyleCategory ;
 use App\Models\Staff;
+use App\Models\StyleCategory;
+use Illuminate\Database\Seeder;
 
 class OrderSeeder extends Seeder
 {
@@ -16,52 +15,74 @@ class OrderSeeder extends Seeder
      */
     public function run(): void
     {
-        $statuses = ['pending', 'cutting', 'stitching', 'finishing', 'delivered'];
+        if (Order::exists()) {
+            return;
+        }
+
         $staffIds = Staff::pluck('id');
         $categories = StyleCategory::with('activeOptions')->get();
+        $customers = Customer::with('measurements')->get();
 
-        Customer::with('measurements')->get()->each(function (Customer $customer, int $i) use ($statuses, $staffIds, $categories) {
-            $status = $statuses[$i % count($statuses)];
+        if ($customers->isEmpty() || $staffIds->isEmpty()) {
+            return;
+        }
+
+        $plan = [
+            ['status' => 'delivered', 'priority' => 'normal', 'order_days_ago' => 10, 'delivery_offset' => -3, 'advance' => 2000, 'qty' => 2, 'item' => 'Shalwar Qameez', 'fabric' => 'Wash n Wear'],
+            ['status' => 'delivered', 'priority' => 'normal', 'order_days_ago' => 8, 'delivery_offset' => -2, 'advance' => 1500, 'qty' => 1, 'item' => 'Kurta Pajama', 'fabric' => 'Cotton'],
+            ['status' => 'ready', 'priority' => 'urgent', 'order_days_ago' => 6, 'delivery_offset' => 1, 'advance' => 1000, 'qty' => 2, 'item' => 'Shalwar Qameez', 'fabric' => 'Boski'],
+            ['status' => 'ready', 'priority' => 'normal', 'order_days_ago' => 5, 'delivery_offset' => 0, 'advance' => 1500, 'qty' => 1, 'item' => 'Waistcoat', 'fabric' => 'Karandi'],
+            ['status' => 'stitching', 'priority' => 'urgent', 'order_days_ago' => 7, 'delivery_offset' => -2, 'advance' => 1000, 'qty' => 1, 'item' => 'Shalwar Qameez', 'fabric' => 'Cotton'],
+            ['status' => 'cutting', 'priority' => 'urgent', 'order_days_ago' => 6, 'delivery_offset' => -1, 'advance' => 500, 'qty' => 2, 'item' => 'Shalwar Qameez', 'fabric' => 'Wash n Wear'],
+            ['status' => 'finishing', 'priority' => 'normal', 'order_days_ago' => 4, 'delivery_offset' => 2, 'advance' => 1000, 'qty' => 1, 'item' => 'Shalwar Qameez', 'fabric' => 'Linen'],
+            ['status' => 'pending', 'priority' => 'normal', 'order_days_ago' => 2, 'delivery_offset' => 5, 'advance' => 0, 'qty' => 1, 'item' => 'Shalwar Qameez', 'fabric' => 'Cotton'],
+            ['status' => 'stitching', 'priority' => 'normal', 'order_days_ago' => 3, 'delivery_offset' => 4, 'advance' => 1000, 'qty' => 2, 'item' => 'Kids Shalwar Qameez', 'fabric' => 'Cotton'],
+            ['status' => 'delivered', 'priority' => 'normal', 'order_days_ago' => 9, 'delivery_offset' => -1, 'advance' => 2500, 'qty' => 2, 'item' => 'Shalwar Qameez', 'fabric' => 'Boski'],
+        ];
+
+        foreach ($customers as $i => $customer) {
+            $config = $plan[$i % count($plan)];
             $measurement = $customer->measurements->first();
+            $unitPrice = $config['item'] === 'Kids Shalwar Qameez' ? 1800 : 2500;
 
             $order = Order::create([
                 'order_number' => Order::generateOrderNumber(),
                 'customer_id' => $customer->id,
                 'measurement_id' => $measurement?->id,
-                'assigned_staff_id' => $staffIds->random(),
-                'order_date' => now()->subDays(rand(1, 12)),
-                'delivery_date' => now()->addDays(rand(1, 8)),
-                'status' => $status,
-                'priority' => $i === 0 ? 'urgent' : 'normal',
-                'total_amount' => 0, // calculated below
-                'advance_paid' => 1000,
-                'notes' => null,
+                'assigned_staff_id' => $staffIds[$i % $staffIds->count()],
+                'order_date' => now()->subDays($config['order_days_ago'])->toDateString(),
+                'delivery_date' => now()->addDays($config['delivery_offset'])->toDateString(),
+                'status' => $config['status'],
+                'priority' => $config['priority'],
+                'total_amount' => 0,
+                'advance_paid' => $config['advance'],
+                'notes' => $config['priority'] === 'urgent' ? 'Customer requested priority finishing.' : null,
             ]);
 
-            // Order item (Shalwar Qameez base price)
             $item = $order->items()->create([
-                'item_name' => 'Shalwar Qameez',
-                'fabric_style' => collect(['Wash n Wear', 'Cotton', 'Karandi', 'Boski'])->random(),
-                'quantity' => rand(1, 2),
-                'unit_price' => 2500,
+                'item_name' => $config['item'],
+                'fabric_style' => $config['fabric'],
+                'quantity' => $config['qty'],
+                'unit_price' => $unitPrice,
             ]);
 
             $itemsTotal = $item->quantity * $item->unit_price;
-
-            // Randomly pick one style option per category, add its extra_price to total
             $stylePriceAddOn = 0;
-            foreach ($categories as $category) {
-                $chosenOption = $category->activeOptions->random();
 
+            foreach ($categories as $category) {
+                if ($category->activeOptions->isEmpty()) {
+                    continue;
+                }
+
+                $chosenOption = $category->activeOptions->random();
                 $order->styleSelections()->create([
                     'style_category_id' => $category->id,
                     'style_option_id' => $chosenOption->id,
                 ]);
-
-                $stylePriceAddOn += $chosenOption->extra_price;
+                $stylePriceAddOn += (float) $chosenOption->extra_price;
             }
 
             $order->update(['total_amount' => $itemsTotal + $stylePriceAddOn]);
-        });
+        }
     }
 }
