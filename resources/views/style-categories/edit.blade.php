@@ -118,13 +118,13 @@
                         </span>
 
                         @if ($option->icon_path)
-                            <span class="relative w-12 h-12 rounded-xl shrink-0 flex items-center justify-center bg-[var(--color-cloth)] ring-1 ring-black/10 p-1.5 overflow-hidden {{ ! $option->is_active ? 'opacity-50' : '' }}">
-                                <img src="{{ $option->iconUrl() }}" class="w-full h-full object-contain" alt="{{ $option->name }}"
+                            <span class="relative w-20 h-20 rounded-2xl shrink-0 flex items-center justify-center bg-gradient-to-b from-[var(--color-cloth)]/80 to-white shadow-sm ring-1 ring-black/10 p-2 overflow-hidden {{ ! $option->is_active ? 'opacity-50' : '' }}">
+                                <img src="{{ $option->iconUrl() }}" class="w-full h-full object-contain mix-blend-multiply" alt="{{ $option->name }}"
                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                                <span class="w-7 h-7 rounded-full hidden" style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
+                                <span class="w-10 h-10 rounded-full hidden" style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
                             </span>
                         @else
-                            <span class="w-11 h-11 rounded-full shrink-0 ring-1 ring-black/10 {{ ! $option->is_active ? 'opacity-50' : '' }}"
+                            <span class="w-16 h-16 rounded-full shrink-0 ring-2 ring-white shadow-sm {{ ! $option->is_active ? 'opacity-50' : '' }}"
                                 style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
                         @endif
 

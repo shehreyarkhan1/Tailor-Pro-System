@@ -31,6 +31,11 @@ class Staff extends Model
         return $this->hasMany(Order::class,'assigned_staff_id');
     }
 
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(StaffPayout::class);
+    }
+
     public function roleLabel(): string
     {
         return match($this->role)

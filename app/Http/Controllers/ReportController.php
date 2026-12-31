@@ -20,37 +20,40 @@ class ReportController extends Controller
             [$from, $to] = [$to, $from];
         }
 
-        $revenueCollected = (float) Invoice::whereBetween('issue_date', [$from, $to])->sum('paid_amount');
-        $totalBilled = (float) Invoice::whereBetween('issue_date', [$from, $to])->sum('amount');
+        $revenueCollected = (float) Invoice::whereDate('issue_date', '>=', $from)->whereDate('issue_date', '<=', $to)->sum('paid_amount');
+        $totalBilled = (float) Invoice::whereDate('issue_date', '>=', $from)->whereDate('issue_date', '<=', $to)->sum('amount');
         $pendingDues = (float) Invoice::where('status', '!=', 'paid')->sum(DB::raw('amount - paid_amount'));
-        $ordersCount = Order::whereBetween('order_date', [$from, $to])->count();
+        $ordersCount = Order::whereDate('order_date', '>=', $from)->whereDate('order_date', '<=', $to)->count();
 
         $dailyRevenue = Invoice::select(DB::raw('DATE(issue_date) as day'), DB::raw('SUM(paid_amount) as total'))
-            ->whereBetween('issue_date', [$from, $to])
+            ->whereDate('issue_date', '>=', $from)
+            ->whereDate('issue_date', '<=', $to)
             ->groupBy('day')
             ->orderBy('day')
             ->get();
 
         $statusBreakdown = Order::select('status', DB::raw('count(*) as total'))
-            ->whereBetween('order_date', [$from, $to])
+            ->whereDate('order_date', '>=', $from)
+            ->whereDate('order_date', '<=', $to)
             ->groupBy('status')
             ->pluck('total', 'status');
 
         $staffWorkload = Staff::withCount([
             'orders as active_orders_count' => fn ($q) => $q->whereNotIn('status', ['delivered', 'cancelled']),
             'orders as delivered_orders_count' => fn ($q) => $q->where('status', 'delivered')
-                ->whereBetween('order_date', [$from, $to]),
+                ->whereDate('order_date', '>=', $from)
+                ->whereDate('order_date', '<=', $to),
         ])
             ->orderByDesc('active_orders_count')
             ->orderBy('name')
             ->get();
 
-        $topCustomers = Customer::whereHas('orders', fn ($q) => $q->whereBetween('order_date', [$from, $to]))
+        $topCustomers = Customer::whereHas('orders', fn ($q) => $q->whereDate('order_date', '>=', $from)->whereDate('order_date', '<=', $to))
             ->withCount([
-                'orders as period_orders_count' => fn ($q) => $q->whereBetween('order_date', [$from, $to]),
+                'orders as period_orders_count' => fn ($q) => $q->whereDate('order_date', '>=', $from)->whereDate('order_date', '<=', $to),
             ])
             ->withSum([
-                'orders as period_total_spent' => fn ($q) => $q->whereBetween('order_date', [$from, $to]),
+                'orders as period_total_spent' => fn ($q) => $q->whereDate('order_date', '>=', $from)->whereDate('order_date', '<=', $to),
             ], 'total_amount')
             ->orderByDesc('period_total_spent')
             ->take(10)

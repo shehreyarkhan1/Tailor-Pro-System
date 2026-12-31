@@ -6,12 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 class Order extends Model
 {
     protected $fillable = [
-
         'order_number',
+        'tracking_token',
         'customer_id',
         'measurement_id',
         'assigned_staff_id',
@@ -19,6 +20,12 @@ class Order extends Model
         'delivery_date',
         'status',
         'priority',
+        'subtotal',
+        'discount_type',
+        'discount_value',
+        'discount_amount',
+        'tax_percent',
+        'tax_amount',
         'total_amount',
         'advance_paid',
         'notes',
@@ -28,6 +35,39 @@ class Order extends Model
         'order_date' => 'date',
         'delivery_date' => 'date',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Order $order): void {
+            if (empty($order->tracking_token)) {
+                $order->tracking_token = static::generateTrackingToken();
+            }
+        });
+    }
+
+    public static function generateTrackingToken(): string
+    {
+        do {
+            $token = Str::random(32);
+        } while (static::where('tracking_token', $token)->exists());
+
+        return $token;
+    }
+
+    public function ensureTrackingToken(): string
+    {
+        if (empty($this->tracking_token)) {
+            $this->tracking_token = static::generateTrackingToken();
+            $this->saveQuietly();
+        }
+
+        return $this->tracking_token;
+    }
+
+    public function trackingUrl(): string
+    {
+        return route('orders.track', $this->ensureTrackingToken());
+    }
 
     public function customer(): BelongsTo
     {
@@ -69,6 +109,35 @@ class Order extends Model
     public function remainingAmount(): float
     {
         return (float) $this->total_amount - (float) $this->advance_paid;
+    }
+
+    /**
+     * @return array{subtotal: float, discount_amount: float, tax_amount: float, total_amount: float}
+     */
+    public static function calculateTotals(
+        float $subtotal,
+        string $discountType = 'fixed',
+        float $discountValue = 0,
+        float $taxPercent = 0
+    ): array {
+        $subtotal = max(0, $subtotal);
+        $discountValue = max(0, $discountValue);
+        $taxPercent = min(100, max(0, $taxPercent));
+
+        $discountAmount = $discountType === 'percent'
+            ? round($subtotal * min(100, $discountValue) / 100, 2)
+            : round(min($subtotal, $discountValue), 2);
+
+        $taxableAmount = max(0, $subtotal - $discountAmount);
+        $taxAmount = round($taxableAmount * $taxPercent / 100, 2);
+        $totalAmount = round($taxableAmount + $taxAmount, 2);
+
+        return [
+            'subtotal' => round($subtotal, 2),
+            'discount_amount' => $discountAmount,
+            'tax_amount' => $taxAmount,
+            'total_amount' => $totalAmount,
+        ];
     }
 
     public function statusColor(): string

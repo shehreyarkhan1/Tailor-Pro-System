@@ -32,7 +32,7 @@ class InvoiceSeeder extends Seeder
                 continue;
             }
 
-            Invoice::create([
+            $invoice = Invoice::create([
                 'invoice_number' => Invoice::generateInvoiceNumber(),
                 'order_id' => $order->id,
                 'amount' => $order->total_amount,
@@ -40,6 +40,17 @@ class InvoiceSeeder extends Seeder
                 'status' => $status,
                 'issue_date' => $issueDate,
             ]);
+
+            if ($paidAmount > 0) {
+                $methods = ['cash', 'jazzcash', 'easypaisa', 'bank_transfer'];
+                $invoice->payments()->create([
+                    'amount' => $paidAmount,
+                    'payment_method' => $methods[$i % count($methods)],
+                    'payment_date' => $issueDate,
+                    'reference' => $i % 2 === 1 ? 'TXN-'.(10000 + $i) : null,
+                    'notes' => 'Seeded payment entry',
+                ]);
+            }
         }
     }
 }

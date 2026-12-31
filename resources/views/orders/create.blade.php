@@ -15,6 +15,9 @@
         measurementId: '{{ old('measurement_id', '') }}',
         measurementsMap: @js($measurementsByCustomer),
         items: [{ item_name: 'Shalwar Qameez', fabric_style: '', quantity: 1, unit_price: 2500 }],
+        discountType: '{{ old('discount_type', 'fixed') }}',
+        discountValue: {{ (float) old('discount_value', 0) }},
+        taxPercent: {{ (float) old('tax_percent', 0) }},
         styleExtras: {
             @foreach ($styleCategories as $category)
                 @if ($category->activeOptions->isNotEmpty())
@@ -32,7 +35,18 @@
         },
         itemsTotal() { return this.items.reduce((sum, it) => sum + (parseFloat(it.quantity || 0) * parseFloat(it.unit_price || 0)), 0) },
         styleTotal() { return Object.values(this.styleExtras).reduce((sum, p) => sum + parseFloat(p || 0), 0) },
-        total() { return this.itemsTotal() + this.styleTotal() }
+        subtotal() { return this.itemsTotal() + this.styleTotal() },
+        discountAmount() {
+            const sub = this.subtotal();
+            const val = Math.max(0, parseFloat(this.discountValue || 0));
+            return this.discountType === 'percent' ? Math.round(sub * Math.min(100, val)) / 100 : Math.min(sub, val);
+        },
+        taxAmount() {
+            const taxable = Math.max(0, this.subtotal() - this.discountAmount());
+            const pct = Math.min(100, Math.max(0, parseFloat(this.taxPercent || 0)));
+            return Math.round(taxable * pct) / 100;
+        },
+        total() { return Math.max(0, this.subtotal() - this.discountAmount() + this.taxAmount()) }
     }">
         <form method="POST" action="{{ route('orders.store') }}" class="space-y-5">
             @csrf
@@ -178,46 +192,49 @@
                                     Clear
                                 </button>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
                                 @foreach ($category->activeOptions as $option)
-                                    <label class="cursor-pointer group relative block">
+                                    <label class="cursor-pointer group relative block h-full">
                                         <input type="radio" name="style_selections[{{ $category->id }}]"
                                             value="{{ $option->id }}" class="sr-only peer"
                                             @change="setStyleExtra('{{ $category->id }}', {{ (float) $option->extra_price }})"
                                             {{ $loop->first ? 'checked' : '' }}>
                                         <div
-                                            class="flex items-center gap-3.5 p-3 rounded-xl border-2 border-black/10 bg-white peer-checked:border-[var(--color-thread-teal)] peer-checked:bg-[var(--color-thread-teal)]/5 peer-checked:shadow-sm group-hover:border-black/25 transition-all h-full">
+                                            class="flex flex-col h-full rounded-2xl border-2 border-black/10 bg-white overflow-hidden peer-checked:border-[var(--color-thread-teal)] peer-checked:ring-2 peer-checked:ring-[var(--color-thread-teal)]/15 peer-checked:shadow-md group-hover:border-black/25 group-hover:shadow-sm transition-all">
 
-                                            @if ($option->icon_path)
-                                                <span class="w-14 h-14 rounded-lg shrink-0 flex items-center justify-center bg-[var(--color-cloth)] ring-1 ring-black/10 p-1.5 overflow-hidden">
+                                            <div class="relative w-full h-28 sm:h-32 bg-gradient-to-b from-[var(--color-cloth)]/90 to-white p-3.5 flex items-center justify-center border-b border-black/5">
+                                                @if ($option->icon_path)
                                                     <img src="{{ asset('storage/' . $option->icon_path) }}"
-                                                        class="w-full h-full object-contain" alt="{{ $option->name }}"
+                                                        class="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-200"
+                                                        alt="{{ $option->name }}"
                                                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                                                    <span class="w-7 h-7 rounded-full hidden" style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
-                                                </span>
-                                            @else
-                                                <span class="w-11 h-11 rounded-full shrink-0 ring-1 ring-black/10"
-                                                    style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
-                                            @endif
-
-                                            <div class="flex-1 min-w-0">
-                                                <span class="block text-sm font-semibold text-[var(--color-ink)] leading-snug">{{ $option->name }}</span>
-                                                @if ($option->description)
-                                                    <span class="block text-[11px] text-black/45 leading-snug mt-0.5 line-clamp-2">{{ $option->description }}</span>
+                                                    <span class="w-14 h-14 rounded-full hidden ring-2 ring-white shadow-sm" style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
+                                                @else
+                                                    <span class="w-14 h-14 rounded-full ring-2 ring-white shadow-sm group-hover:scale-105 transition-transform duration-200"
+                                                        style="background-color: {{ $option->swatch_color ?? '#E5E5E5' }}"></span>
                                                 @endif
-                                                <div class="mt-1">
+                                            </div>
+
+                                            <div class="p-3 text-center flex-1 flex flex-col justify-between gap-1.5 bg-white">
+                                                <div>
+                                                    <span class="block text-sm font-semibold text-[var(--color-ink)] leading-snug">{{ $option->name }}</span>
+                                                    @if ($option->description)
+                                                        <span class="block text-[11px] text-black/45 leading-snug mt-0.5 line-clamp-2">{{ $option->description }}</span>
+                                                    @endif
+                                                </div>
+                                                <div>
                                                     @if ($option->extra_price > 0)
-                                                        <span class="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 text-[10px] font-mono font-semibold">
+                                                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 text-[10px] font-mono font-semibold">
                                                             +Rs. {{ number_format($option->extra_price) }}
                                                         </span>
                                                     @else
-                                                        <span class="inline-block text-[10px] text-black/35 font-medium">Standard</span>
+                                                        <span class="inline-block text-[10px] text-black/35 font-medium uppercase tracking-wide">Standard</span>
                                                     @endif
                                                 </div>
                                             </div>
                                         </div>
-                                        <span class="hidden peer-checked:flex absolute top-2.5 right-2.5 w-5 h-5 rounded-full bg-[var(--color-thread-teal)] text-white items-center justify-center shadow-sm">
-                                            <svg class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                        <span class="hidden peer-checked:flex absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-[var(--color-thread-teal)] text-white items-center justify-center shadow-md">
+                                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
                                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                                             </svg>
                                         </span>
@@ -232,6 +249,46 @@
             <div class="bg-white rounded-xl p-6 sm:p-8 shadow-sm ring-1 ring-black/5 space-y-5">
                 <h3 class="font-display text-lg font-semibold">Payment & Notes</h3>
                 <div class="text-[var(--color-leaf)] stitch-line w-10"></div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Discount Type</label>
+                        <select name="discount_type" x-model="discountType"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm">
+                            <option value="fixed">Fixed (Rs.)</option>
+                            <option value="percent">Percent (%)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Discount Value</label>
+                        <input type="number" name="discount_value" x-model="discountValue" min="0" step="0.01"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Tax (%)</label>
+                        <input type="number" name="tax_percent" x-model="taxPercent" min="0" max="100" step="0.01"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm font-mono">
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-[var(--color-cloth)] p-4 space-y-1.5 text-sm">
+                    <div class="flex justify-between text-black/60">
+                        <span>Subtotal (Items + Styles)</span>
+                        <span class="font-mono" x-text="'Rs. ' + subtotal().toLocaleString()"></span>
+                    </div>
+                    <div class="flex justify-between text-[var(--color-leaf)]" x-show="discountAmount() > 0" x-cloak>
+                        <span>Discount</span>
+                        <span class="font-mono" x-text="'- Rs. ' + discountAmount().toLocaleString()"></span>
+                    </div>
+                    <div class="flex justify-between text-black/60" x-show="taxAmount() > 0" x-cloak>
+                        <span x-text="'Tax (' + taxPercent + '%)'"></span>
+                        <span class="font-mono" x-text="'+ Rs. ' + taxAmount().toLocaleString()"></span>
+                    </div>
+                    <div class="flex justify-between pt-2 border-t border-black/10 font-bold text-base">
+                        <span>Grand Total</span>
+                        <span class="font-mono text-[var(--color-thread-teal)]" x-text="'Rs. ' + total().toLocaleString()"></span>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                         <label class="block text-sm font-medium mb-1.5">Advance Paid (Rs.)</label>

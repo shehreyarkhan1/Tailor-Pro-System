@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         View::composer(
-            ['layouts.app', 'invoices.show', 'invoices.receipt', 'orders.job-card', 'orders.create'],
+            ['layouts.app', 'invoices.show', 'invoices.receipt', 'orders.job-card', 'orders.create', 'tracking.show'],
             function ($view): void {
                 $view->with('shopSettings', [
                     'name' => Setting::get('shop_name', config('app.name', 'Darzi Pro')),

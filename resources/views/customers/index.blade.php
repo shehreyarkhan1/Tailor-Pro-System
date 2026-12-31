@@ -10,10 +10,18 @@
             <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by name, phone or code..."
                    class="w-full pl-9 pr-3 py-2.5 rounded-lg border border-black/10 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
         </form>
-        <a href="{{ route('customers.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-semibold hover:bg-[var(--color-thread-teal-dark)] transition-colors">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            Naya Customer
-        </a>
+        <div class="flex items-center gap-2">
+            @if (auth()->user()?->hasRole('admin', 'manager'))
+                <a href="{{ route('exports.customers') }}"
+                    class="px-4 py-2.5 rounded-lg border border-black/10 bg-white text-sm font-medium text-black/70 hover:bg-black/5 whitespace-nowrap">
+                    Export CSV
+                </a>
+            @endif
+            <a href="{{ route('customers.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-semibold hover:bg-[var(--color-thread-teal-dark)] transition-colors">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                Naya Customer
+            </a>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">

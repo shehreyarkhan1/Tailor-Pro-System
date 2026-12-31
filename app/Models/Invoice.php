@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Order;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,29 @@ class Invoice extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderByDesc('payment_date')->orderByDesc('id');
+    }
+
+    public function syncPaymentTotals(): void
+    {
+        $paidAmount = (float) $this->payments()->sum('amount');
+        $totalAmount = (float) $this->amount;
+
+        $status = 'unpaid';
+        if ($paidAmount >= $totalAmount && $totalAmount > 0) {
+            $status = 'paid';
+        } elseif ($paidAmount > 0) {
+            $status = 'partial';
+        }
+
+        $this->update([
+            'paid_amount' => $paidAmount,
+            'status' => $status,
+        ]);
     }
 
     public function balanceDue(): float

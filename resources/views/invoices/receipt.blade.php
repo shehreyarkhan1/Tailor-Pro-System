@@ -176,6 +176,15 @@
 
         <div class="divider"></div>
 
+        @if ((float) $invoice->order->discount_amount > 0 || (float) $invoice->order->tax_amount > 0)
+            <div class="row"><span>Subtotal:</span><span>Rs. {{ number_format($invoice->order->subtotal) }}</span></div>
+        @endif
+        @if ((float) $invoice->order->discount_amount > 0)
+            <div class="row"><span>Discount:</span><span>- Rs. {{ number_format($invoice->order->discount_amount) }}</span></div>
+        @endif
+        @if ((float) $invoice->order->tax_amount > 0)
+            <div class="row"><span>Tax ({{ rtrim(rtrim(number_format($invoice->order->tax_percent, 2), '0'), '.') }}%):</span><span>+ Rs. {{ number_format($invoice->order->tax_amount) }}</span></div>
+        @endif
         <div class="row"><span>Total Amount:</span><span class="bold">Rs. {{ number_format($invoice->amount) }}</span></div>
         <div class="row"><span>Paid Amount:</span><span>Rs. {{ number_format($invoice->paid_amount) }}</span></div>
         <div class="row total-row"><span>Balance Due:</span><span>Rs. {{ number_format($invoice->balanceDue()) }}</span></div>

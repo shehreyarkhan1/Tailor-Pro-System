@@ -142,8 +142,10 @@
                     @foreach ($order->styleSelections as $selection)
                         <div class="flex items-center gap-2.5 p-2.5 rounded-lg border border-black/10">
                             @if ($selection->option->icon_path)
-                                <span class="w-10 h-10 rounded shrink-0 flex items-center justify-center bg-white ring-1 ring-black/10 p-1">
-                                    <img src="{{ $selection->option->iconUrl() }}" class="w-full h-full object-contain" alt="" onerror="this.parentElement.remove()">
+                                <span class="w-16 h-16 rounded-xl shrink-0 flex items-center justify-center bg-white ring-1 ring-black/10 p-1.5 overflow-hidden">
+                                    <img src="{{ $selection->option->iconUrl() }}" class="w-full h-full object-contain mix-blend-multiply" alt=""
+                                        onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                    <span class="w-7 h-7 rounded-full hidden" style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>
                                 </span>
                             @else
                                 <span class="w-7 h-7 rounded-full shrink-0 ring-1 ring-black/10" style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>

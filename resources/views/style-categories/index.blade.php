@@ -47,18 +47,18 @@
                 </div>
 
                 <!-- Option previews -->
-                <div class="my-4 flex items-center gap-2 min-h-[44px]">
+                <div class="my-4 flex items-center gap-2.5 min-h-[58px]">
                     @forelse ($category->options as $opt)
                         @if ($opt->icon_path)
                             <span title="{{ $opt->name }}"
-                                class="relative w-10 h-10 rounded-lg bg-[var(--color-cloth)] ring-1 ring-black/10 p-1 flex items-center justify-center overflow-hidden {{ ! $opt->is_active ? 'opacity-40' : '' }}">
-                                <img src="{{ $opt->iconUrl() }}" alt="{{ $opt->name }}" class="w-full h-full object-contain"
+                                class="relative w-14 h-14 rounded-xl bg-gradient-to-b from-[var(--color-cloth)]/80 to-white shadow-sm ring-1 ring-black/10 p-1.5 flex items-center justify-center overflow-hidden {{ ! $opt->is_active ? 'opacity-40' : '' }}">
+                                <img src="{{ $opt->iconUrl() }}" alt="{{ $opt->name }}" class="w-full h-full object-contain mix-blend-multiply"
                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                                <span class="w-5 h-5 rounded-full hidden" style="background-color: {{ $opt->swatch_color ?? '#E5E5E5' }}"></span>
+                                <span class="w-7 h-7 rounded-full hidden" style="background-color: {{ $opt->swatch_color ?? '#E5E5E5' }}"></span>
                             </span>
                         @else
                             <span title="{{ $opt->name }}"
-                                class="w-9 h-9 rounded-full ring-1 ring-black/10 shrink-0 {{ ! $opt->is_active ? 'opacity-40' : '' }}"
+                                class="w-12 h-12 rounded-full ring-2 ring-white shadow-sm shrink-0 {{ ! $opt->is_active ? 'opacity-40' : '' }}"
                                 style="background-color: {{ $opt->swatch_color ?? '#E5E5E5' }}"></span>
                         @endif
                     @empty

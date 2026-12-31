@@ -29,13 +29,15 @@
             </div>
             <div>
                 <label class="block text-sm font-medium mb-1.5">Role</label>
-                <select name="role" class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm" {{ $user->id === auth()->id() ? 'disabled' : '' }}>
-                    @foreach(['staff' => 'Staff', 'manager' => 'Manager', 'admin' => 'Admin'] as $val => $label)
-                        <option value="{{ $val }}" @selected(old('role', $user->role) === $val)>{{ $label }}</option>
+                <select name="role_id" class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm" {{ $user->id === auth()->id() ? 'disabled' : '' }}>
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->id }}" @selected((old('role_id', $user->role_id) == $role->id) || (!$user->role_id && !old('role_id') && $role->slug === $user->role))>
+                            {{ $role->name }}{{ $role->is_system ? '' : ' (Custom)' }}
+                        </option>
                     @endforeach
                 </select>
                 @if($user->id === auth()->id())
-                    <input type="hidden" name="role" value="{{ $user->role }}">
+                    <input type="hidden" name="role_id" value="{{ $user->role_id }}">
                     <p class="text-xs text-black/40 mt-1">Aap apna khud ka role change nahi kar sakte.</p>
                 @endif
             </div>

@@ -29,12 +29,14 @@
             </div>
             <div>
                 <label class="block text-sm font-medium mb-1.5">Role</label>
-                <select name="role" class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm">
-                    <option value="staff">Staff</option>
-                    <option value="manager">Manager</option>
-                    <option value="admin">Admin</option>
+                <select name="role_id" required class="w-full px-3.5 py-2.5 rounded-lg border border-black/10 focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)] text-sm">
+                    @foreach ($roles as $role)
+                        <option value="{{ $role->id }}" @selected(old('role_id') == $role->id || (!old('role_id') && $role->slug === 'staff'))>
+                            {{ $role->name }}{{ $role->is_system ? '' : ' (Custom)' }}
+                        </option>
+                    @endforeach
                 </select>
-                <p class="text-xs text-black/40 mt-1">Admin: sab kuch manage kar sakta hai. Manager/Staff: normal access.</p>
+                <p class="text-xs text-black/40 mt-1">Custom roles <a href="{{ route('roles.index') }}" class="text-[var(--color-thread-teal)] hover:underline">Roles & Permissions</a> se banayen.</p>
             </div>
             <div class="flex gap-3 pt-2">
                 <button type="submit" class="px-5 py-2.5 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-semibold hover:bg-[var(--color-thread-teal-dark)]">Create Account</button>

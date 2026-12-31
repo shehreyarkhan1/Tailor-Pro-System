@@ -111,13 +111,13 @@
                             <div
                                 class="flex items-center gap-3 p-3 rounded-xl bg-[var(--color-cloth)] ring-1 ring-black/5">
                                 @if ($selection->option->icon_path)
-                                    <span class="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center bg-white ring-1 ring-black/10 p-1.5 overflow-hidden">
-                                        <img src="{{ $selection->option->iconUrl() }}" class="w-full h-full object-contain" alt="{{ $selection->option->name }}"
+                                    <span class="w-20 h-20 rounded-2xl shrink-0 flex items-center justify-center bg-gradient-to-b from-white to-[var(--color-cloth)]/60 shadow-sm ring-1 ring-black/10 p-2 overflow-hidden">
+                                        <img src="{{ $selection->option->iconUrl() }}" class="w-full h-full object-contain mix-blend-multiply" alt="{{ $selection->option->name }}"
                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                                        <span class="w-6 h-6 rounded-full hidden" style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>
+                                        <span class="w-9 h-9 rounded-full hidden" style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>
                                     </span>
                                 @else
-                                    <span class="w-10 h-10 rounded-full shrink-0 ring-1 ring-black/10"
+                                    <span class="w-16 h-16 rounded-full shrink-0 ring-2 ring-white shadow-sm"
                                         style="background-color: {{ $selection->option->swatch_color ?? '#E5E5E5' }}"></span>
                                 @endif
                                 <div class="flex-1 min-w-0">
@@ -171,9 +171,10 @@
                     </a>
                 @endif
                 @php
+                    $trackingUrl = $order->trackingUrl();
                     $orderMessage = $order->status === 'ready'
-                        ? "Assalam-o-Alaikum {$order->customer->name}, aapka order {$order->order_number} tayyar hai! Delivery/pickup ke liye tashreef le aayen. Remaining balance: Rs. " . number_format($order->remainingAmount()) . "."
-                        : "Assalam-o-Alaikum {$order->customer->name}, aapke order {$order->order_number} ka current status: " . ucfirst($order->status) . ". Delivery date: " . $order->delivery_date->format('d M Y') . ".";
+                        ? "Assalam-o-Alaikum {$order->customer->name}, aapka order {$order->order_number} tayyar hai! Delivery/pickup ke liye tashreef le aayen. Remaining balance: Rs. " . number_format($order->remainingAmount()) . ".\nTrack order: {$trackingUrl}"
+                        : "Assalam-o-Alaikum {$order->customer->name}, aapke order {$order->order_number} ka current status: " . ucfirst($order->status) . ". Delivery date: " . $order->delivery_date->format('d M Y') . ".\nTrack order: {$trackingUrl}";
                     $waOrderUrl = $order->customer->whatsappUrl($orderMessage);
                 @endphp
                 @if ($waOrderUrl)
@@ -182,6 +183,22 @@
                         WhatsApp Update
                     </a>
                 @endif
+
+                <div class="mt-3 pt-3 border-t border-black/5" x-data="{ copied: false, url: @js($trackingUrl) }">
+                    <p class="text-[10px] uppercase tracking-wide text-black/40 mb-1.5">Public Tracking Link</p>
+                    <div class="flex gap-1.5">
+                        <button type="button"
+                            @click="navigator.clipboard.writeText(url); copied = true; setTimeout(() => copied = false, 2000)"
+                            class="flex-1 px-3 py-1.5 rounded-lg border border-black/10 text-xs font-medium hover:bg-black/5 transition-colors">
+                            <span x-show="!copied">Copy Link</span>
+                            <span x-show="copied" x-cloak class="text-[var(--color-leaf)]">Copied ✓</span>
+                        </button>
+                        <a href="{{ $trackingUrl }}" target="_blank" rel="noopener noreferrer"
+                            class="px-3 py-1.5 rounded-lg border border-black/10 text-xs font-medium text-[var(--color-thread-teal)] hover:bg-[var(--color-thread-teal)]/5 transition-colors">
+                            Open ↗
+                        </a>
+                    </div>
+                </div>
             </div>
 
             <!-- Assign staff -->
@@ -209,6 +226,19 @@
             <div class="bg-white rounded-xl p-5 shadow-sm ring-1 ring-black/5">
                 <p class="text-xs uppercase tracking-wide text-black/40 mb-3">Payment Summary</p>
                 <div class="space-y-2 text-sm">
+                    @if ((float) $order->discount_amount > 0 || (float) $order->tax_amount > 0)
+                        <div class="flex justify-between"><span class="text-black/50">Subtotal</span><span
+                                class="font-mono">Rs. {{ number_format($order->subtotal) }}</span></div>
+                    @endif
+                    @if ((float) $order->discount_amount > 0)
+                        <div class="flex justify-between"><span class="text-black/50">Discount
+                                @if($order->discount_type === 'percent')({{ rtrim(rtrim(number_format($order->discount_value, 2), '0'), '.') }}%)@endif</span><span
+                                class="font-mono text-[var(--color-leaf)]">- Rs. {{ number_format($order->discount_amount) }}</span></div>
+                    @endif
+                    @if ((float) $order->tax_amount > 0)
+                        <div class="flex justify-between"><span class="text-black/50">Tax ({{ rtrim(rtrim(number_format($order->tax_percent, 2), '0'), '.') }}%)</span><span
+                                class="font-mono">+ Rs. {{ number_format($order->tax_amount) }}</span></div>
+                    @endif
                     <div class="flex justify-between"><span class="text-black/50">Total Amount</span><span
                             class="font-mono font-semibold">Rs. {{ number_format($order->total_amount) }}</span></div>
                     <div class="flex justify-between"><span class="text-black/50">Advance Paid</span><span

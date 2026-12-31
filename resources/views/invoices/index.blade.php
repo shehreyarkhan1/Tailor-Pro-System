@@ -17,6 +17,12 @@
         <button type="submit" class="px-5 py-2.5 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-medium hover:bg-[var(--color-thread-teal-dark)]">
             Search
         </button>
+        @if (auth()->user()?->hasRole('admin', 'manager'))
+            <a href="{{ route('exports.invoices', ['status' => request('status')]) }}"
+                class="px-4 py-2.5 rounded-lg border border-black/10 bg-white text-sm font-medium text-black/70 hover:bg-black/5 text-center whitespace-nowrap">
+                Export CSV
+            </a>
+        @endif
     </form>
 
     <div class="bg-white rounded-xl shadow-sm ring-1 ring-black/5 overflow-hidden">

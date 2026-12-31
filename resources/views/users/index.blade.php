@@ -39,7 +39,7 @@
                                     default => 'bg-black/5 text-black/50',
                                 };
                             @endphp
-                            <span class="px-2.5 py-1 rounded-full text-xs font-medium {{ $roleBadge }}">{{ ucfirst($user->role) }}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-medium {{ $roleBadge }}">{{ $user->roleDisplayName() }}</span>
                         </td>
                         <td class="px-6 py-3.5 text-right space-x-3">
                             <a href="{{ route('users.edit', $user) }}" class="text-xs font-medium text-[var(--color-thread-teal)] hover:underline">Edit</a>

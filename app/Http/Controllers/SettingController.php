@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -72,6 +73,8 @@ class SettingController extends Controller
             }
             Setting::set('shop_logo', null);
         }
+
+        ActivityLog::record('settings.updated', 'Shop settings updated');
 
         return redirect()->route('settings.edit')->with('success', 'Shop settings successfully save ho gayi hain!');
     }

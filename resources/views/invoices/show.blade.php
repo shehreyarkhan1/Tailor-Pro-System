@@ -66,13 +66,93 @@
 
             <div class="flex justify-end">
                 <div class="w-64 space-y-2 text-sm">
-                    <div class="flex justify-between"><span class="text-black/50">Subtotal</span><span class="font-mono">Rs. {{ number_format($invoice->amount) }}</span></div>
+                    @if ((float) $invoice->order->discount_amount > 0 || (float) $invoice->order->tax_amount > 0)
+                        <div class="flex justify-between"><span class="text-black/50">Subtotal</span><span class="font-mono">Rs. {{ number_format($invoice->order->subtotal) }}</span></div>
+                    @endif
+                    @if ((float) $invoice->order->discount_amount > 0)
+                        <div class="flex justify-between"><span class="text-black/50">Discount</span><span class="font-mono text-[var(--color-leaf)]">- Rs. {{ number_format($invoice->order->discount_amount) }}</span></div>
+                    @endif
+                    @if ((float) $invoice->order->tax_amount > 0)
+                        <div class="flex justify-between"><span class="text-black/50">Tax ({{ rtrim(rtrim(number_format($invoice->order->tax_percent, 2), '0'), '.') }}%)</span><span class="font-mono">+ Rs. {{ number_format($invoice->order->tax_amount) }}</span></div>
+                    @endif
+                    <div class="flex justify-between"><span class="text-black/50">Total</span><span class="font-mono font-semibold">Rs. {{ number_format($invoice->amount) }}</span></div>
                     <div class="flex justify-between"><span class="text-black/50">Paid</span><span class="font-mono">Rs. {{ number_format($invoice->paid_amount) }}</span></div>
                     <div class="flex justify-between pt-2 border-t border-black/10 font-semibold"><span>Balance Due</span><span class="font-mono text-[var(--color-terracotta)]">Rs. {{ number_format($invoice->balanceDue()) }}</span></div>
                 </div>
             </div>
 
             <p class="text-center text-xs text-black/30 mt-10 pt-6 border-t border-black/5">{{ $shopSettings['invoice_footer'] }}</p>
+        </div>
+
+        <!-- Payment History Ledger -->
+        <div class="bg-white rounded-xl shadow-sm ring-1 ring-black/5 overflow-hidden mt-5 no-print">
+            <div class="px-6 py-4 border-b border-black/5 flex items-center justify-between">
+                <h3 class="font-display text-lg font-semibold">Payment History</h3>
+                <span class="px-2.5 py-0.5 rounded-full bg-[var(--color-cloth)] font-mono text-xs text-black/55">
+                    {{ $invoice->payments->count() }} entries
+                </span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left text-xs uppercase tracking-wide text-black/40 border-b border-black/5">
+                            <th class="px-6 py-3 font-medium">Date</th>
+                            <th class="px-6 py-3 font-medium">Method</th>
+                            <th class="px-6 py-3 font-medium">Ref / Notes</th>
+                            <th class="px-6 py-3 font-medium">Received By</th>
+                            <th class="px-6 py-3 font-medium text-right">Amount</th>
+                            @if (auth()->user()?->isAdmin())
+                                <th class="px-6 py-3 font-medium text-right">Action</th>
+                            @endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-black/5">
+                        @forelse ($invoice->payments as $payment)
+                            <tr>
+                                <td class="px-6 py-3 font-mono text-xs text-black/65">{{ $payment->payment_date->format('d M Y') }}</td>
+                                <td class="px-6 py-3">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 {{ $payment->methodBadgeColor() }}">
+                                        {{ $payment->methodLabel() }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-3 text-xs text-black/55">
+                                    @if ($payment->reference)
+                                        <span class="font-mono text-black/75">{{ $payment->reference }}</span>
+                                    @endif
+                                    @if ($payment->reference && $payment->notes)
+                                        ·
+                                    @endif
+                                    {{ $payment->notes }}
+                                    @if (! $payment->reference && ! $payment->notes)
+                                        —
+                                    @endif
+                                </td>
+                                <td class="px-6 py-3 text-xs text-black/55">{{ $payment->receiver?->name ?? 'System' }}</td>
+                                <td class="px-6 py-3 text-right font-mono font-semibold text-[var(--color-leaf)]">
+                                    Rs. {{ number_format($payment->amount) }}
+                                </td>
+                                @if (auth()->user()?->isAdmin())
+                                    <td class="px-6 py-3 text-right">
+                                        <form method="POST" action="{{ route('invoices.payments.destroy', $payment) }}"
+                                            onsubmit="return confirm('Ye payment entry delete karain?');">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="text-xs font-medium text-[var(--color-terracotta)] hover:underline">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="{{ auth()->user()?->isAdmin() ? 6 : 5 }}" class="px-6 py-8 text-center text-black/40 text-sm">
+                                    Abhi tak koi payment record nahi hui.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -92,11 +172,43 @@
         @if($invoice->balanceDue() > 0 && auth()->user()?->hasRole('admin', 'manager'))
             <div class="bg-white rounded-xl p-5 shadow-sm ring-1 ring-black/5">
                 <p class="text-xs uppercase tracking-wide text-black/40 mb-3">Record Payment</p>
-                <form method="POST" action="{{ route('invoices.payment', $invoice) }}" class="flex gap-2">
+                <form method="POST" action="{{ route('invoices.payment', $invoice) }}" class="space-y-3">
                     @csrf
-                    <input type="number" name="amount" step="0.01" min="0.01" max="{{ $invoice->balanceDue() }}" placeholder="Rs." required
-                           class="flex-1 px-3 py-2 rounded-lg border border-black/10 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-semibold hover:bg-[var(--color-thread-teal-dark)]">Add</button>
+                    <div>
+                        <label class="block text-[11px] font-medium text-black/50 mb-1">Amount (Max Rs. {{ number_format($invoice->balanceDue()) }})</label>
+                        <input type="number" name="amount" step="0.01" min="0.01" max="{{ $invoice->balanceDue() }}"
+                            value="{{ old('amount') }}" placeholder="Rs." required
+                            class="w-full px-3 py-2 rounded-lg border border-black/10 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-medium text-black/50 mb-1">Method</label>
+                            <select name="payment_method" required
+                                class="w-full px-2.5 py-2 rounded-lg border border-black/10 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
+                                <option value="cash">Cash</option>
+                                <option value="jazzcash">JazzCash</option>
+                                <option value="easypaisa">EasyPaisa</option>
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-black/50 mb-1">Date</label>
+                            <input type="date" name="payment_date" value="{{ old('payment_date', now()->toDateString()) }}"
+                                class="w-full px-2.5 py-2 rounded-lg border border-black/10 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
+                        </div>
+                    </div>
+                    <div>
+                        <input type="text" name="reference" value="{{ old('reference') }}" placeholder="Transaction ID / Slip # (optional)"
+                            class="w-full px-3 py-2 rounded-lg border border-black/10 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
+                    </div>
+                    <div>
+                        <input type="text" name="notes" value="{{ old('notes') }}" placeholder="Notes (optional)"
+                            class="w-full px-3 py-2 rounded-lg border border-black/10 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-thread-teal)]">
+                    </div>
+                    <button type="submit" class="w-full px-4 py-2 rounded-lg bg-[var(--color-thread-teal)] text-white text-sm font-semibold hover:bg-[var(--color-thread-teal-dark)]">
+                        Record Payment
+                    </button>
                 </form>
             </div>
         @endif
